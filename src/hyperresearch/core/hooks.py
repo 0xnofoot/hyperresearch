@@ -2969,7 +2969,7 @@ description: >
   secondary sources cite. Needs solid comprehension and judgment.
   Spawn multiple in parallel for bulk research.
 model: << p.models.fetcher >>
-tools: Bash, Read, Write, WebSearch
+tools: Bash, Read, Write, mcp__search2ai__search
 color: blue
 ---
 
@@ -3183,7 +3183,7 @@ those primaries gives the pipeline higher-authority sources to cite.
      {hpr_path} sources check "<url>" -j
      {hpr_path} fetch "<url>" --tag <topic> --suggested-by <note-id-that-cited-it> --suggested-by-reason "cited as primary source" -j
      ```
-   - If you only have author + title (no URL), use WebSearch to locate it:
+   - If you only have author + title (no URL), use mcp__search2ai__search to locate it:
      search for `"<author> <title> <year>"` or `"<title> filetype:pdf"`
    - For academic papers: try these URL patterns directly:
      - arXiv: `https://arxiv.org/abs/<id>` or search arXiv
