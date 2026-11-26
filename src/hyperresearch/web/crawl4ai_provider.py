@@ -253,6 +253,11 @@ class Crawl4AIProvider:
         if data_dir:
             browser_kwargs["use_managed_browser"] = True
             browser_kwargs["user_data_dir"] = data_dir
+            # crawl4ai's BrowserProfiler creates profiles with --use-mock-keychain
+            # (portable, deterministic cookie encryption). Launching without it
+            # makes Chromium generate a fresh Keychain key, which cannot decrypt
+            # the profile's cookies — login state silently disappears. Match it.
+            browser_kwargs["extra_args"] = ["--use-mock-keychain"]
         if cookies:
             browser_kwargs["cookies"] = cookies
         # crawl4ai defaults ignore_https_errors to True; verify unless the
@@ -336,12 +341,20 @@ class Crawl4AIProvider:
         return result
 
     async def _fetch_visible(self, url: str) -> WebResult:
-        """Fetch using Playwright directly with a visible browser window.
+        """Fetch using Patchright directly with a visible browser window.
 
         crawl4ai's managed browser always forces headless. For sites like LinkedIn
         that detect headless mode and kill sessions, we need a truly visible browser.
+
+        Patchright (not playwright) here is deliberate: playwright's Chromium is
+        detected by Reddit as "this browser or app may not be secure", while
+        patchright's stealth Chromium passes. Patchright is also the same browser
+        the headless lane uses (via UndetectedAdapter), so its headful mode shares
+        the profile's cookie encryption key — unlike patchright-headless, which
+        uses a different key and CORRUPTS the profile by deleting cookies it
+        cannot decrypt.
         """
-        from playwright.async_api import async_playwright
+        from patchright.async_api import async_playwright
 
         async with async_playwright() as pw:
             # Certificate errors stay ignored here, whatever browser_verify_tls
@@ -353,6 +366,7 @@ class Crawl4AIProvider:
                 headless=False,
                 viewport={"width": 1280, "height": 900},
                 ignore_https_errors=True,
+                args=["--use-mock-keychain"],
             )
             page = context.pages[0] if context.pages else await context.new_page()
             await page.goto(url, wait_until="domcontentloaded", timeout=self._settings.page_timeout_ms)

@@ -140,10 +140,15 @@ def prepare_fetch(
         if any(d in domain for d in vault.config.fetch.visible_browser_domains):
             visible = True
 
-    # Fetch content
+    # Fetch content.
+    # IMPORTANT: only pass the login profile when we're going to run headful
+    # (visible). Patchright-headless uses a different cookie encryption key
+    # than patchright-headful, and launching headless against the profile
+    # CORRUPTS it — Chromium deletes every cookie it can't decrypt. So the
+    # headless lane must never touch the profile directory at all.
     prov = get_provider(
         provider_name or vault.config.web_provider,
-        profile=vault.config.web_profile,
+        profile=vault.config.web_profile if visible else None,
         magic=vault.config.web_magic,
         headless=not visible,
         settings=vault.config.fetch,
