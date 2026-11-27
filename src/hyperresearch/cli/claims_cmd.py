@@ -30,8 +30,8 @@ def claims_ingest(
     paths: list[str] = typer.Argument(
         None,
         help=(
-            "claims-*.json files (default: research/runs/<tag>/temp/ when --tag names an "
-            "existing run, else research/temp/ plus every research/runs/*/temp/)"
+            "claims-*.json files (default: <research_dir>/runs/<tag>/temp/ when --tag names an "
+            "existing run, else <research_dir>/temp/ plus every <research_dir>/runs/*/temp/)"
         ),
     ),
     vault_tag: str | None = typer.Option(
@@ -42,8 +42,9 @@ def claims_ingest(
 ) -> None:
     """Ingest claims JSON files into the claims table (idempotent).
 
-    Fetchers write `research/runs/<vault_tag>/temp/claims-<note-id>.json`;
-    the no-argument form finds those (and the legacy flat `research/temp/`).
+    Fetchers write `<research_dir>/runs/<vault_tag>/temp/claims-<note-id>.json`;
+    the no-argument form finds those (and the legacy flat `<research_dir>/temp/`).
+    `<research_dir>` is the vault's configured research directory.
     """
     from hyperresearch.core.claims import ingest_claims_dir, ingest_claims_file
 

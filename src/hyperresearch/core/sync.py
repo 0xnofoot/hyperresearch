@@ -147,7 +147,7 @@ def execute_sync(vault, plan: SyncPlan) -> SyncResult:
     conn.execute("BEGIN IMMEDIATE")
 
     changed_ids: set[str] = set()
-    assets_root = vault.root / "research" / "assets"
+    assets_root = vault.research_dir / "assets"
 
     # Defense-in-depth (#25): refuse to silently smash an existing row's path
     # field when a second file in the same pass derives the same id, or when

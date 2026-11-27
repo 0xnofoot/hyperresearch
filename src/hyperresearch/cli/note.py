@@ -753,9 +753,9 @@ def note_rm(
             if meta.raw_file:
                 # Resolve and guard against path traversal — a malicious or
                 # corrupted frontmatter could set raw_file to "../../etc/passwd".
-                # Refuse to unlink anything outside <vault>/research/.
-                research_root = (vault.root / "research").resolve()
-                raw_path = (vault.root / "research" / meta.raw_file).resolve()
+                # Refuse to unlink anything outside the research directory.
+                research_root = vault.research_dir.resolve()
+                raw_path = (vault.research_dir / meta.raw_file).resolve()
                 try:
                     raw_path.relative_to(research_root)
                     inside_vault = True
@@ -779,7 +779,7 @@ def note_rm(
     # whose path, symlinks resolved, is not below this vault's
     # research/assets/: a row naming a file elsewhere (a copy of the vault
     # still holds the original's paths) is reported and its file left alone.
-    assets_root = vault.root / "research" / "assets"
+    assets_root = vault.research_dir / "assets"
     assets_dir = assets_root / note_id
     own_files: list[Path] = []
     others: set[tuple] = set()

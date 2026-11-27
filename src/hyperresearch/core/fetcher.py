@@ -72,7 +72,7 @@ def discard_unindexed_note(vault, note_path: Path, raw_file: str | None = None) 
         return None
     note_path.unlink(missing_ok=True)
     if raw_file:
-        (vault.root / "research" / raw_file).unlink(missing_ok=True)
+        (vault.research_dir / raw_file).unlink(missing_ok=True)
     plan = compute_sync_plan(vault)
     if plan.to_delete:
         execute_sync(vault, plan)
@@ -254,7 +254,7 @@ def save_fetched(
         }
         ext = ext_map.get(result.raw_content_type, "")
         if ext:
-            raw_dir = vault.root / "research" / "raw"
+            raw_dir = vault.research_dir / "raw"
             raw_dir.mkdir(parents=True, exist_ok=True)
             raw_filename = note_path.stem + ext
             raw_file = raw_dir / raw_filename
@@ -307,7 +307,7 @@ def save_fetched(
     if save_assets:
         from hyperresearch.cli.fetch import _save_assets
 
-        assets_dir = vault.root / "research" / "assets" / note_id
+        assets_dir = vault.research_dir / "assets" / note_id
         saved_assets = _save_assets(
             conn, result, note_id, assets_dir,
             settings=vault.config.assets, image_timeout_s=vault.config.fetch.image_timeout_s,

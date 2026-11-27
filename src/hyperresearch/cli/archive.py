@@ -124,7 +124,7 @@ def archive_run(
         if json_output:
             output(success(data, vault=str(vault.root)), json_mode=True)
         else:
-            console.print("[dim]Nothing to archive: research/ does not exist.[/]")
+            console.print(f"[dim]Nothing to archive: {vault.config.research_dir}/ does not exist.[/]")
         return
 
     to_move: list[Path] = []

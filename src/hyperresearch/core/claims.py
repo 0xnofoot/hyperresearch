@@ -165,17 +165,19 @@ def default_claims_dirs(vault, vault_tag: str | None = None) -> list[Path]:
     """Directories a default (no explicit `temp_dir`) ingest scans.
 
     With a `vault_tag` whose run workspace exists, exactly that run's
-    `research/runs/<vault_tag>/temp/`. Otherwise the union of the legacy
-    flat `research/temp/` and every `research/runs/*/temp/` — the fetcher
-    contract writes claims into the run workspace, so a scan limited to
-    the flat directory sees nothing in a real run.
+    `<research_dir>/runs/<vault_tag>/temp/`. Otherwise the union of the legacy
+    flat `<research_dir>/temp/` and every `<research_dir>/runs/*/temp/` — the
+    fetcher contract writes claims into the run workspace, so a scan limited
+    to the flat directory sees nothing in a real run. `<research_dir>` is the
+    vault's configured research directory (`vault.research_dir`), not a
+    hardcoded `research/`.
     """
-    research = vault.root / "research"
+    research = vault.research_dir
     runs = research / "runs"
     if vault_tag:
         # `vault_tag` is a CLI argument (an agent may have been talked into
         # it): a tag like `../../..` or an absolute path must not point the
-        # scan outside research/runs/. Only a tag that resolves under the
+        # scan outside <research_dir>/runs/. Only a tag that resolves under the
         # runs directory narrows the scan; anything else falls through to
         # the default union.
         run_temp = runs / vault_tag / "temp"
