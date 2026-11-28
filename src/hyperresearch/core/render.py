@@ -15,6 +15,13 @@ Context exposed to templates:
                  so tier tables can reference both tiers in one file.
     platform   — the agent runtime being installed for: "claude" (Claude
                  Code) or "codex" (OpenAI Codex CLI). See core/platforms.py.
+    research_dir — the vault's configured `[vault] research_dir` (default
+                 "research"). Prompt prose spells vault-relative paths as
+                 `research/runs/...`, `research/notes/...`, etc.; installers
+                 rewrite that prefix through `apply_research_dir()` so a vault
+                 configured with `research_dir = "research-v3"` gets prompts
+                 that match its actual layout instead of creating a second
+                 `research/` tree beside it.
 
 Filters:
     dash    — join a (low, high) range with an en dash (U+2013)
@@ -27,6 +34,7 @@ a prompt with a hole in it.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +43,22 @@ from jinja2 import Environment, StrictUndefined
 from hyperresearch.core.profiles import list_profiles, resolve_profile
 
 EN_DASH = "–"
+
+# Vault-relative `<research_dir>/…` prefixes in prompt prose. The lookbehind
+# keeps `hyperresearch/…`, `myresearch/…` and `src/hyperresearch/…` untouched —
+# only a directory named exactly `research` that starts a path is rewritten.
+_RESEARCH_DIR_RE = re.compile(r"(?<![A-Za-z0-9_])research/")
+
+
+def apply_research_dir(text: str, research_dir: str = "research") -> str:
+    """Rewrite vault-relative `research/…` paths to the configured research dir.
+
+    A no-op for the default layout (``research_dir == "research"``), so prompts
+    rendered against a default vault are byte-identical to before.
+    """
+    if not research_dir or research_dir == "research":
+        return text
+    return _RESEARCH_DIR_RE.sub(f"{research_dir.rstrip('/')}/", text)
 
 
 def _dash(value) -> str:
@@ -72,14 +96,26 @@ def build_render_context(
     """Resolve every available profile; expose each by name plus `p` (primary).
 
     `platform` selects the agent runtime the prompts are rendered for.
+    `research_dir` is the vault's configured `[vault] research_dir`, so prompt
+    prose and file paths stay in sync with a vault that renamed its research
+    directory.
     """
+    from hyperresearch.core.config import VaultConfig
     from hyperresearch.core.platforms import check_platform
 
     profiles = {name: resolve_profile(name, config_path) for name in list_profiles(config_path)}
     if primary not in profiles:
         # resolve_profile raises a helpful error for unknown names
         profiles[primary] = resolve_profile(primary, config_path)
-    return {"p": profiles[primary], **profiles, "platform": check_platform(platform)}
+    research_dir = "research"
+    if config_path is not None:
+        research_dir = VaultConfig.load(config_path).research_dir or "research"
+    return {
+        "p": profiles[primary],
+        **profiles,
+        "platform": check_platform(platform),
+        "research_dir": research_dir,
+    }
 
 
 def render_prompt(text: str, context: dict[str, Any]) -> str:

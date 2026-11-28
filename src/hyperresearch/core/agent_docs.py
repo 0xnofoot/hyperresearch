@@ -318,6 +318,13 @@ def inject_agent_docs(vault_root: Path, platform: str = "claude") -> list[str]:
         end_marker=HYPERRESEARCH_SECTION_END,
         hpr=hpr_path,
     )
+    # The blurb spells vault-relative paths as `research/notes/...`; a vault
+    # that renamed its research directory must not be told to use `research/`.
+    from hyperresearch.core.config import VaultConfig
+    from hyperresearch.core.render import apply_research_dir
+
+    vault_config_path = vault_root / ".hyperresearch" / "config.toml"
+    blurb = apply_research_dir(blurb, VaultConfig.load(vault_config_path).research_dir)
 
     docs_file = paths_for(platform).docs_file
     modified: list[str] = []

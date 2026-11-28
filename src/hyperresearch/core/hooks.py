@@ -61,12 +61,22 @@ def _render_installed(
     with `.format()`. Skills carry literal braces elsewhere, so this is a plain
     replace rather than a format call. `header=False` skips the stamp (the
     Codex agent translator carries it as a TOML comment instead).
+
+    Vault-relative paths in the prompt prose are spelled `research/runs/...`,
+    `research/notes/...`; they are rewritten through the vault's configured
+    `research_dir` so an installed prompt never points at a directory the vault
+    does not have (and no subagent creates one).
     """
-    from hyperresearch.core.render import insert_after_frontmatter, render_prompt
+    from hyperresearch.core.render import (
+        apply_research_dir,
+        insert_after_frontmatter,
+        render_prompt,
+    )
 
     state = _get_render_state()
     rendered = render_prompt(content, state["context"])
     rendered = rendered.replace("{hpr_path}", hpr_path.replace("\\", "/"))
+    rendered = apply_research_dir(rendered, state["context"].get("research_dir", "research"))
     if not header:
         return rendered
     return insert_after_frontmatter(rendered, _provenance_header())
